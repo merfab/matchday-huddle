@@ -89,6 +89,17 @@ class FetchFeedSetTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual([a["title"] for a in articles], ["Kept story"])
         self.assertEqual(articles[0]["source"], "bbc")
 
+    async def test_every_feed_failing_is_an_outage_not_an_empty_day(self) -> None:
+        with patch.object(news, "_fetch_rss", AsyncMock(side_effect=OSError("down"))):
+            for lookup in (news.get_news(), news.get_transfer_news(), news.get_match_reports()):
+                with self.assertRaises(news.NewsUnavailableError), self.assertLogs() as logs:
+                    await lookup
+                self.assertIn("Failed to fetch bbc: down", "\n".join(logs.output))
+
+    async def test_working_feeds_without_stories_are_an_empty_day(self) -> None:
+        with patch.object(news, "_fetch_rss", AsyncMock(return_value=[])):
+            self.assertEqual(await news.get_news(), {"articles": [], "count": 0})
+
 
 class GetNewsTests(unittest.IsolatedAsyncioTestCase):
     async def _call(self, articles: list[dict], **kwargs):

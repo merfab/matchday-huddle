@@ -9,7 +9,7 @@ import { ProfileLink } from "@/components/ProfileLink";
 import { StaleNotice, StatusPage, TryAgain } from "@/components/StatusMessage";
 import { useRegisterPageContext } from "@/lib/PageContext";
 import { type Player, getPlayer } from "@/lib/api";
-import { initials, playerClub } from "@/lib/people";
+import { initials, isPlayerStale, playerClub } from "@/lib/people";
 import { getDisplayName } from "@/lib/teamNames";
 import { useLoad } from "@/lib/useLoad";
 
@@ -42,7 +42,7 @@ export function PlayerClient({ initial }: { initial?: Player | null }) {
   const inferred = playerClub(player);
   return (
     <>
-      {(hasError || isRefreshPartial) && (
+      {(hasError || isRefreshPartial || isPlayerStale(player)) && (
         <div className="mx-auto mb-4 max-w-4xl">
           <StaleNotice />
         </div>

@@ -1,4 +1,3 @@
-import { StaleNotice } from "@/components/StatusMessage";
 import type { SeasonStat } from "@/lib/api";
 import { calculateAge, formatBirthDate, positionLabel } from "@/lib/people";
 import { getDisplayName } from "@/lib/teamNames";
@@ -24,11 +23,6 @@ export function PlayerSeasonStats({
       <Heading className="mb-4 text-sm font-semibold text-white">
         This season
       </Heading>
-      {stats.some((s) => s.stale) && (
-        <div className="mb-4">
-          <StaleNotice />
-        </div>
-      )}
       <div className="mb-5 flex gap-3">
         <Total label="Goals" value={sum("goals")} />
         {assists != null && <Total label="Assists" value={assists} />}

@@ -735,11 +735,14 @@ class ApiRequestTests(unittest.IsolatedAsyncioTestCase):
             football_api._response_cache[key] = (past, {"id": key})
         with self.assertRaises(football_api.FootballAPIError):
             await football_api.get_match(9)
-        self.assertEqual((await football_api.get_team_details(57))["id"], "/teams/57")
+        for lookup in (football_api.get_team_details(57), football_api.get_team_info(57)):
+            team = await lookup
+            self.assertEqual((team["id"], team["stale"]), ("/teams/57", True))
         self.assertEqual(
             await football_api.get_team_matches(57), {"stale": True, "matches": [], "upcoming": []}
         )
-        self.assertEqual((await football_api.get_player_details(7))["id"], "/persons/7")
+        player = await football_api.get_player_details(7)
+        self.assertEqual((player["id"], player["stale"]), ("/persons/7", True))
 
     async def test_live_scores_come_from_the_request_all_leagues_share(self) -> None:
         def day(offset: int) -> str:

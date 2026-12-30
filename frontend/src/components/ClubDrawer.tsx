@@ -17,7 +17,7 @@ import {
 } from "@/components/DrawerPanel";
 import { FavouriteButton } from "@/components/FavouriteClub";
 import { ProfileLink } from "@/components/ProfileLink";
-import { TryAgain } from "@/components/StatusMessage";
+import { StaleNotice, TryAgain } from "@/components/StatusMessage";
 import { getClub } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { initials } from "@/lib/people";
@@ -78,12 +78,20 @@ export function ClubDrawer({
           </div>
 
           {matches ? (
-            <ClubSnapshot teamId={teamId} {...matches} isCompact />
+            <ClubSnapshot
+              teamId={teamId}
+              {...matches}
+              isStale={matches.isStale || Boolean(team.stale)}
+              isCompact
+            />
           ) : (
-            <p className="text-sm text-slate-400">
-              Couldn&apos;t load this club&apos;s matches.{" "}
-              <TryAgain onClick={retry} />
-            </p>
+            <>
+              {team.stale && <StaleNotice />}
+              <p className="text-sm text-slate-400">
+                Couldn&apos;t load this club&apos;s matches.{" "}
+                <TryAgain onClick={retry} />
+              </p>
+            </>
           )}
 
           <div role="group" aria-label="Club sections" className="flex gap-1">

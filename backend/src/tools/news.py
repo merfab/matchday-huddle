@@ -226,6 +226,10 @@ async def _set_cached_rss(url: str, payload: list[dict[str, Any]]) -> None:
             _rss_cache.pop(oldest_key, None)
 
 
+class NewsUnavailableError(RuntimeError):
+    """Every news feed asked for failed, which is not the same as having no news."""
+
+
 async def _fetch_feed_set(feeds: list[tuple[str, str]]) -> list[dict[str, Any]]:
     results = await asyncio.gather(*(_fetch_rss(url) for _, url in feeds), return_exceptions=True)
 
@@ -241,6 +245,8 @@ async def _fetch_feed_set(feeds: list[tuple[str, str]]) -> list[dict[str, Any]]:
                 continue
             seen_links.add(link)
             articles.append({**item, "source": name})
+    if all(isinstance(result, BaseException) for result in results):
+        raise NewsUnavailableError("No news feed could be read.")
     return articles
 
 

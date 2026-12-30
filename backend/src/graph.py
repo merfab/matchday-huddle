@@ -26,6 +26,7 @@ from langgraph.prebuilt.tool_node import ToolInvocationError
 from src.agent import TOOLS, AgentState, agent_node, should_use_tools
 from src.tools.football_api import FootballAPIError, SearchUnavailableError
 from src.tools.fpl_api import FPLUnavailableError
+from src.tools.news import NewsUnavailableError
 
 logger = logging.getLogger(__name__)
 
@@ -40,7 +41,12 @@ def tool_error_message(e: Exception) -> str:
             "is unavailable; never answer from memory."
         )
     if isinstance(
-        e, FootballAPIError | SearchUnavailableError | FPLUnavailableError | httpx.HTTPError
+        e,
+        FootballAPIError
+        | SearchUnavailableError
+        | FPLUnavailableError
+        | NewsUnavailableError
+        | httpx.HTTPError,
     ):
         logger.warning("Tool call failed: %s", e)
         detail = e.message if isinstance(e, FootballAPIError) else "the data source failed"

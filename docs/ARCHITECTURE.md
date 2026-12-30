@@ -43,7 +43,7 @@
 ### Failure handling
 
 - **Invalid arguments** return to the model with the reason, so it can correct the call.
-- **Provider failures** return a labeled error. Results from other tools are kept. News tools skip feeds that fail and return the rest.
+- **Provider failures** return a labeled error. Results from other tools are kept. News tools skip feeds that fail, and return an error if they all do.
 - **Unexpected errors** are logged in full. The model sees only a generic message.
 - **Model failures** reach the browser as an `error` event, never as answer text.
 
@@ -77,7 +77,7 @@ The football provider allows about 10 requests a minute across all visitors, so 
 | Fantasy Premier League | 5 minutes for managers, 1 hour for players |
 
 - **Shared live scores.** One request covers every league, and its scores are merged into each cached season. In a simulated hour with six leagues playing, this cut provider requests from 263 to 138.
-- **Stale fallback.** Expired football responses are kept for up to 24 hours and used if the provider fails or sends an empty table. Tables, match lists and season stats then carry `stale: true`, which the site shows; squad and profile details do not. A single live match never uses this, because an old score could pass for a current one.
+- **Stale fallback.** Expired football responses are kept for up to 24 hours and used if the provider fails or sends an empty table. They then carry `stale: true`, which the site shows and Statto mentions. Table position, form and head-to-head in match details are the exception. A single live match never uses this, because an old score could pass for a current one.
 - **Cooldown.** After a rate limit or outage, requests with a saved copy skip the provider for 30 seconds.
 - **Restarts.** The cache is saved to SQLite on shutdown and restored on startup.
 

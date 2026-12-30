@@ -7,9 +7,9 @@ import {
 } from "@/components/DrawerPanel";
 import { PlayerMeta, PlayerSeasonStats } from "@/components/PlayerParts";
 import { ProfileLink } from "@/components/ProfileLink";
-import { TryAgain } from "@/components/StatusMessage";
+import { StaleNotice, TryAgain } from "@/components/StatusMessage";
 import { getPlayer } from "@/lib/api";
-import { initials, playerClub } from "@/lib/people";
+import { initials, isPlayerStale, playerClub } from "@/lib/people";
 import { getDisplayName } from "@/lib/teamNames";
 import { useLoad } from "@/lib/useLoad";
 
@@ -47,6 +47,7 @@ export function PlayerDrawer({
         <DrawerMessage>Player not found</DrawerMessage>
       ) : (
         <div className="flex-1 space-y-6 overflow-y-auto px-5 py-6 scrollbar-thin">
+          {isPlayerStale(player) && <StaleNotice />}
           <div className="flex items-start gap-4">
             <div className="grid h-16 w-16 shrink-0 place-items-center rounded-2xl bg-linear-to-br from-accent-500/40 to-slate-800 text-2xl font-black text-white">
               {player.shirtNumber ?? initials(player.name)}

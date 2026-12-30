@@ -92,6 +92,15 @@ class NewsRouteTests(unittest.TestCase):
                 resp = client.get(path)
             self.assertEqual((resp.status_code, resp.json()["detail"]), (400, "unknown source"))
 
+    def test_feeds_being_down_is_a_503_without_an_alert(self) -> None:
+        for path, fn in self.ROUTES.items():
+            down = AsyncMock(side_effect=app_module.news.NewsUnavailableError("down"))
+            with (
+                patch.object(app_module.news, fn, down),
+                self.assertNoLogs(app_module.logger, "ERROR"),
+            ):
+                self.assertEqual(client.get(path).status_code, 503, path)
+
     def test_unexpected_errors_hide_internals(self) -> None:
         for path, fn in self.ROUTES.items():
             boom = AsyncMock(side_effect=OSError("feed down"))
@@ -330,6 +339,19 @@ class DashboardCacheTests(unittest.IsolatedAsyncioTestCase):
         ):
             out = await app_module._get_dashboard_cached("premier_league")
         self.assertEqual(out["live_fixtures"], [{"id": 1}])
+
+    async def test_news_being_down_does_not_take_the_league_page_with_it(self) -> None:
+        api = app_module.football_api
+        table = {"standings": [{"team_id": 57}]}
+        down = AsyncMock(side_effect=app_module.news.NewsUnavailableError("down"))
+        with (
+            patch.object(api, "get_standings", AsyncMock(return_value=table)),
+            patch.object(api, "get_dashboard_fixtures", AsyncMock(return_value={})),
+            patch.object(api, "get_top_scorers", AsyncMock(return_value={"scorers": []})),
+            patch.object(app_module.news, "get_news", down),
+        ):
+            out = await app_module._get_dashboard_cached("premier_league")
+        self.assertEqual((out["standings"], out["news"]), (table["standings"], []))
 
     async def test_stale_scorers_mark_the_dashboard_stale(self) -> None:
         api = app_module.football_api

@@ -72,7 +72,7 @@ export async function getNewsFeeds(
     getTransfers(20, options),
     getNews(15, undefined, "injur", options),
   ]);
-  // The API answers 200 with no articles when every news source is down.
+  // Several feeds can be empty or down without the API calling it an outage.
   if (news.articles.length === 0) {
     throw new Error("No news available");
   }
@@ -400,6 +400,7 @@ export interface Club {
     nationality: string;
     shirtNumber: number | null;
   }[];
+  stale?: boolean;
 }
 
 export interface ClubMatches {
@@ -466,6 +467,7 @@ export interface Player {
   seasonStats: SeasonStat[];
   // True when a scorer list failed to load, so season stats may be missing.
   isPartial?: boolean;
+  stale?: boolean;
 }
 
 // Null when the player doesn't exist.

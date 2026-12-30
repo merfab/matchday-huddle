@@ -4,6 +4,13 @@ What changed on Matchday Huddle that a visitor would notice, newest first.
 Each heading is the day the change reached `main`, which is normally the day it went live.
 Internal work (CI, refactors, dependency bumps) is left out.
 
+## 2026-12-30
+
+### Fixed
+
+- Club and player pages say when a squad or profile is a saved copy that may be out of date, not only when scores are.
+- Statto says when it can't reach any of its news sources, instead of answering as if there were none.
+
 ## 2026-12-29
 
 ### Changed

@@ -633,6 +633,8 @@ async def get_news(
         return await news.get_news(source, competition, search, limit)
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
+    except news.NewsUnavailableError:
+        raise HTTPException(status_code=503, detail=_NEWS_UNAVAILABLE)
     except Exception as e:
         logger.error("News error: %s", e, exc_info=True)
         raise HTTPException(status_code=500, detail=_NEWS_UNAVAILABLE)
@@ -645,6 +647,8 @@ async def get_transfers(team: str | None = None, limit: int = Query(default=10, 
         return await news.get_transfer_news(team, limit)
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
+    except news.NewsUnavailableError:
+        raise HTTPException(status_code=503, detail=_NEWS_UNAVAILABLE)
     except Exception as e:
         logger.error("Transfers error: %s", e, exc_info=True)
         raise HTTPException(status_code=500, detail=_NEWS_UNAVAILABLE)
@@ -845,6 +849,15 @@ async def _scorers_or_empty(league: str) -> dict[str, Any]:
         return {"scorers": []}
 
 
+async def _news_or_empty(competition: str) -> dict[str, Any]:
+    # News is a side panel too; its feeds being down must not fail the whole page.
+    try:
+        return await news.get_news(competition=competition, limit=8)
+    except news.NewsUnavailableError as e:
+        logger.warning("Dashboard news unavailable for %s: %s", competition, e)
+        return {"articles": []}
+
+
 async def _build_dashboard_payload(league: str) -> dict[str, Any]:
     league_news_term = {
         "premier_league": "premier league",
@@ -861,7 +874,7 @@ async def _build_dashboard_payload(league: str) -> dict[str, Any]:
         league, limit_recent=20, limit_upcoming=20, limit_live=20
     )
     scorers_task = _scorers_or_empty(league)
-    news_task = news.get_news(source=None, competition=league_news_term, search_term=None, limit=8)
+    news_task = _news_or_empty(league_news_term)
 
     standings_res, fixtures_res, scorers_res, news_res = await asyncio.gather(
         standings_task, fixtures_task, scorers_task, news_task

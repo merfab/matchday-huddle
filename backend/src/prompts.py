@@ -63,7 +63,7 @@ def get_soccer_system_prompt(
 - If the tools don't settle the question, say you couldn't confirm it. Never fill the gap.
 - If a lookup fails, say you can't get that data right now, and suggest asking again in a minute. Don't add what is "likely", "usual" or "typical", and don't promise to check later.
 - Kickoff times are UTC: label them "UTC". Status `SCHEDULED` means the time isn't confirmed: give only the date.
-- `"stale": true` means a saved copy up to a day old, so it may miss recent changes. Say so, and don't conclude from it that there are no games.
+- `"stale": true` means a saved copy that can be more than a day old, so it may miss recent changes. Say so, and don't conclude from it that there are no games.
 
 ## Tool routing
 - Top-5 league or Champions League data (standings/fixtures/scorers/teams/H2H/match details) → use the football tools first.

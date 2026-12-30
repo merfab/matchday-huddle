@@ -15,7 +15,7 @@ import {
 } from "@/components/ClubParts";
 import { FavouriteButton } from "@/components/FavouriteClub";
 import { ProfileLink } from "@/components/ProfileLink";
-import { StatusPage, TryAgain } from "@/components/StatusMessage";
+import { StaleNotice, StatusPage, TryAgain } from "@/components/StatusMessage";
 import { useRegisterPageContext } from "@/lib/PageContext";
 import { getClub } from "@/lib/api";
 import { cn } from "@/lib/cn";
@@ -100,13 +100,21 @@ export function ClubClient({ initial }: Props) {
           <ClubSnapshot
             teamId={teamId}
             {...matches}
-            isStale={matches.isStale || hasError || !data.matches}
+            isStale={
+              matches.isStale ||
+              Boolean(team.stale) ||
+              hasError ||
+              !data.matches
+            }
           />
         ) : (
-          <p className="text-sm text-slate-400">
-            Couldn&apos;t load this club&apos;s matches.{" "}
-            <TryAgain onClick={retry} />
-          </p>
+          <>
+            {team.stale && <StaleNotice />}
+            <p className="text-sm text-slate-400">
+              Couldn&apos;t load this club&apos;s matches.{" "}
+              <TryAgain onClick={retry} />
+            </p>
+          </>
         )}
       </section>
 

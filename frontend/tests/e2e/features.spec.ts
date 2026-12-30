@@ -1037,6 +1037,89 @@ test("club and player pages say when their numbers are saved ones", async ({
   }
 });
 
+test("a saved squad or profile gets one notice, on pages and in drawers", async ({
+  page,
+}) => {
+  const squad = {
+    ...arsenal,
+    venue: "Emirates Stadium",
+    founded: 1886,
+    coach: "Mikel Arteta",
+    squad: [],
+    stale: true,
+  };
+  const stat = {
+    competition: "Premier League",
+    team: arsenal.name,
+    team_id: arsenal.id,
+    goals: 5,
+    assists: 2,
+    played_matches: 9,
+  };
+  let isStatStale = false;
+  let isMatchesDown = false;
+  await page.route(team57, (r) => r.fulfill({ json: squad }));
+  await page.route(`${team57}/matches**`, (r) =>
+    r.fulfill(
+      isMatchesDown
+        ? limited
+        : { json: { matches: [], upcoming: [], stale: false } },
+    ),
+  );
+  await page.route("**/api/player/*", (r) =>
+    r.fulfill({
+      json: {
+        id: 1,
+        name: "Bukayo Saka",
+        dateOfBirth: "2001-09-05",
+        nationality: "England",
+        position: "Offence",
+        shirtNumber: 7,
+        currentTeam: arsenal,
+        seasonStats: [{ ...stat, stale: isStatStale }],
+        stale: true,
+      },
+    }),
+  );
+  await page.route("**/api/dashboard?**", (r) =>
+    r.fulfill({
+      json: {
+        ...dashboard,
+        scorers: [{ ...stat, player_id: 1, player_name: "Bukayo Saka" }],
+      },
+    }),
+  );
+  const notice = page.getByText(/Live updates are delayed/);
+
+  await page.goto("/player/1");
+  await expect(notice).toHaveCount(1);
+  isStatStale = true;
+  await page.reload();
+  await expect(notice).toHaveCount(1);
+
+  await page.goto(`/club/${arsenal.id}`);
+  await expect(notice).toHaveCount(1);
+  isMatchesDown = true;
+  await page.reload();
+  await expect(
+    page.getByText("Couldn't load this club's matches."),
+  ).toBeVisible();
+  await expect(notice).toHaveCount(1);
+
+  const drawer = page.getByRole("dialog");
+  for (const [name, heading, isDown] of [
+    [/Bukayo Saka/, "Bukayo Saka", false],
+    [/^1\s*Arsenal/, "Arsenal", false],
+    [/^1\s*Arsenal/, "Arsenal", true],
+  ] as const) {
+    isMatchesDown = isDown;
+    await page.goto("/standings/premier_league");
+    await page.getByRole("button", { name }).first().click();
+    await expect(drawer.getByRole("heading", { name: heading })).toBeVisible();
+    await expect(drawer.getByText(/Live updates are delayed/)).toHaveCount(1);
+  }
+});
+
 test("a page that crashes offers a retry that works", async ({ page }) => {
   let isBroken = true;
   await page.route("**/api/dashboard?**", (r) =>

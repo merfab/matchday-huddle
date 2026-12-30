@@ -45,6 +45,13 @@ export function formatBirthDate(dateOfBirth: string): string {
   });
 }
 
+export function isPlayerStale(player: {
+  stale?: boolean;
+  seasonStats: { stale?: boolean }[];
+}): boolean {
+  return Boolean(player.stale) || player.seasonStats.some((s) => s.stale);
+}
+
 interface ClubRef {
   id: number;
   name: string;

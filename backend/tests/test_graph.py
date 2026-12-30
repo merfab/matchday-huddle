@@ -17,6 +17,7 @@ from src.graph import build_graph  # noqa: E402
 from src.tools import football_api  # noqa: E402
 from src.tools.football_api import FootballAPIError  # noqa: E402
 from src.tools.fpl_api import FPLUnavailableError  # noqa: E402
+from src.tools.news import NewsUnavailableError  # noqa: E402
 
 RATE_LIMITED = FootballAPIError(429, "Football API rate limit reached. Please retry shortly.")
 
@@ -79,6 +80,12 @@ class ToolErrorTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_fpl_being_down_is_an_outage_not_a_crash(self) -> None:
         messages = await self._run(FPLUnavailableError("FPL API error 503."))
+
+        tool_msg = next(m for m in messages if isinstance(m, ToolMessage))
+        self.assertIn("the data source failed", tool_msg.content)
+
+    async def test_news_feeds_being_down_is_an_outage_not_a_crash(self) -> None:
+        messages = await self._run(NewsUnavailableError("No news feed could be read."))
 
         tool_msg = next(m for m in messages if isinstance(m, ToolMessage))
         self.assertIn("the data source failed", tool_msg.content)

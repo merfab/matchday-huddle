@@ -915,6 +915,7 @@ async def get_team_info(team_id: int) -> dict[str, Any]:
         "venue": data.get("venue"),
         "coach": (data.get("coach") or {}).get("name"),
         "squad": squad,
+        "stale": data.get("stale", False),
     }
 
 
@@ -945,6 +946,7 @@ async def get_team_details(team_id: int) -> dict[str, Any]:
         "clubColors": data.get("clubColors"),
         "coach": data.get("coach", {}).get("name") if data.get("coach") else None,
         "squad": squad,
+        "stale": data.get("stale", False),
     }
 
 
@@ -1131,6 +1133,7 @@ async def get_player_details(player_id: int) -> dict[str, Any]:
         "currentTeam": team_info,
         "seasonStats": season_stats,
         "isPartial": is_partial,
+        "stale": data.get("stale", False),
     }
 
 

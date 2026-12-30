@@ -15,7 +15,7 @@ export function TryAgain({ onClick }: { onClick: () => void }) {
 export function StaleNotice() {
   return (
     <p className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-4 py-2 text-xs text-amber-300">
-      Live updates are delayed, so scores and tables may be out of date.
+      Live updates are delayed, so some details may be out of date.
     </p>
   );
 }
