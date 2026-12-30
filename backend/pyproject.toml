@@ -1,0 +1,63 @@
+[project]
+name = "soccerhub-backend"
+version = "0.1.0"
+requires-python = "==3.12.*"
+dependencies = [
+  "python-dotenv>=1.0.1",
+  "fastapi>=0.115.0",
+  "uvicorn[standard]>=0.32.0",
+  "pydantic>=2.7.4,<3.0.0",
+  "httpx>=0.27.0",
+  "slowapi>=0.1.9",
+  "langchain-core>=0.3.2",
+  "langchain-openai>=0.2.0",
+  "langgraph>=1.2.4",
+  "ddgs>=9.0.0",
+  "anthropic>=0.92.0",
+  "sentry-sdk>=3.1.0",
+]
+
+[dependency-groups]
+dev = [
+    "ruff>=0.15.0",
+    "pytest>=8.0.0",
+    "mypy>=2.5.0",
+]
+
+[tool.uv]
+# An app, not a library: install its dependencies, never the project itself.
+package = false
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+extend-exclude = ["data", "__pycache__"]
+
+[tool.ruff.lint]
+# Conservative baseline. Add B (bugbear) and SIM (simplify) once existing
+# violations are addressed.
+select = [
+  "E",  # pycodestyle errors
+  "F",  # pyflakes
+  "I",  # isort (import sorting)
+  "UP", # pyupgrade
+]
+ignore = [
+  "E501", # line length handled by formatter
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["E402"] # tests may need path setup before imports
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+
+[tool.mypy]
+python_version = "3.12"
+files = ["src", "app.py"]
+ignore_missing_imports = true
+# Lenient defaults — tighten incrementally as type hints get added.
+check_untyped_defs = false
+disallow_untyped_defs = false
+warn_unused_ignores = true
