@@ -38,12 +38,12 @@
 | Tool rounds per question | 8, then a final answer with tools disabled |
 | Messages | 20 a minute per visitor, 100 a minute overall |
 | Question length | 2,000 characters |
-| Conversation history | 40,000 characters, oldest trimmed first |
+| Conversation history | 20 messages and 40,000 characters, oldest trimmed first |
 
 ### Failure handling
 
 - **Invalid arguments** return to the model with the reason, so it can correct the call.
-- **Provider failures** return a labeled error. Results from other tools are kept.
+- **Provider failures** return a labeled error. Results from other tools are kept. News tools skip feeds that fail and return the rest.
 - **Unexpected errors** are logged in full. The model sees only a generic message.
 - **Model failures** reach the browser as an `error` event, never as answer text.
 
@@ -53,10 +53,12 @@ Unit tests use a fake model to verify control flow. [`ask_statto.py`](../backend
 
 ## Daily brief
 
+A scheduled GitHub Actions job, separate from the API. It reuses the agent and data layer code, but not the API's in-memory cache.
+
 1. Fetch verified results and fixtures from the football provider.
 2. Run the agent with a research prompt to collect stories.
 3. Write the brief with Claude in a single call, grounded in the fixtures and notes.
-4. Normalize the formatting and save it as Markdown.
+4. Normalize the formatting and commit the brief as Markdown, which the API then serves.
 
 Each stage degrades independently: a league that fails is skipped, failed research leaves the fixtures, and Kimi writes the brief if Claude is unavailable.
 
@@ -66,7 +68,8 @@ The football provider allows about 10 requests a minute across all visitors, so 
 
 | Data | Cached for |
 |---|---|
-| Live scores | 45 seconds |
+| Live scores | 45 seconds, or 20 for a single match |
+| League page responses | 90 seconds, on top of the times below |
 | Tables | 5 minutes around matches, up to 6 hours otherwise |
 | Season matches | 30 minutes |
 | Squads and player profiles | 6 hours |
@@ -74,7 +77,7 @@ The football provider allows about 10 requests a minute across all visitors, so 
 | Fantasy Premier League | 5 minutes for managers, 1 hour for players |
 
 - **Shared live scores.** One request covers every league, and its scores are merged into each cached season. In a simulated hour with six leagues playing, this cut provider requests from 263 to 138.
-- **Stale fallback.** Expired football responses are kept for up to 24 hours and returned with `stale: true` if the provider fails. A single live match never uses this, because an old score could pass for a current one.
+- **Stale fallback.** Expired football responses are kept for up to 24 hours and used if the provider fails or sends an empty table. Tables, match lists and season stats then carry `stale: true`, which the site shows; squad and profile details do not. A single live match never uses this, because an old score could pass for a current one.
 - **Cooldown.** After a rate limit or outage, requests with a saved copy skip the provider for 30 seconds.
 - **Restarts.** The cache is saved to SQLite on shutdown and restored on startup.
 
@@ -96,5 +99,5 @@ The football provider allows about 10 requests a minute across all visitors, so 
 |---|---|---|
 | SQLite and an in-process cache | No extra infrastructure | One backend instance |
 | Mandatory first tool call | Answers start from current data | Extra latency on every question |
-| Stale data during outages | Pages stay available | Data can be up to a day old, and is labeled |
+| Stale data during outages | Pages stay available | Data can be more than a day old |
 | Free data plan | No data cost | No line-ups or goal events |
