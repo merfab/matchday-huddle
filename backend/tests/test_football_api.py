@@ -38,6 +38,12 @@ def _match(mid: int, status: str, date: str | None = None) -> dict:
     }
 
 
+_TABLE = {
+    "season": {"startDate": "2026-08-21"},
+    "standings": [{"type": "TOTAL", "table": [{"team": {"id": 57}}]}],
+}
+
+
 def _reset_search() -> None:
     football_api._search_expires.update(teams=0.0, players=0.0)
     for sources in football_api._search_sources.values():
@@ -247,6 +253,12 @@ def _league_phase(home: int, away: int, score: tuple | None, status: str = "FINI
 
 
 class EmptyTableTests(unittest.IsolatedAsyncioTestCase):
+    def setUp(self) -> None:
+        football_api._response_cache.clear()
+        football_api._empty_tables.clear()
+        self.addCleanup(football_api._response_cache.clear)
+        self.addCleanup(football_api._empty_tables.clear)
+
     async def _standings(self, competition: str, matches: list[dict], **kwargs) -> dict:
         async def fake(endpoint, params=None, ttl=None, is_stale_ok=False):
             if endpoint.endswith("/matches"):
@@ -292,6 +304,74 @@ class EmptyTableTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(past["standings"], [])
         current = await self._standings("champions_league", matches, season=2026)
         self.assertEqual(len(current["standings"]), 2)
+
+    async def test_the_last_good_table_stands_in_for_a_day_with_one_alert(self) -> None:
+        empty = {"standings": [{"type": "TOTAL", "table": []}]}
+        api = AsyncMock(side_effect=[_TABLE, empty, empty, empty, _TABLE, empty])
+        with (
+            patch.object(football_api, "_api_request", api),
+            self.assertLogs(football_api.logger, "ERROR") as logs,
+        ):
+            tables = [await football_api.get_standings("serie_a") for _ in range(3)]
+            self.assertEqual([len(t["standings"]) for t in tables], [1, 1, 1])
+            self.assertEqual([t["stale"] for t in tables], [False, True, True])
+            self.assertEqual(len(logs.records), 1)
+
+            with patch.object(football_api, "MAX_STALE_SECONDS", 0):
+                self.assertEqual((await football_api.get_standings("serie_a"))["standings"], [])
+
+            for _ in range(2):
+                await football_api.get_standings("serie_a")
+            self.assertEqual(len(logs.records), 2)
+
+    async def test_an_old_copy_does_not_count_as_a_new_good_table(self) -> None:
+        stale = {"stale": True, **_TABLE}
+        with patch.object(football_api, "_api_request", AsyncMock(return_value=stale)):
+            await football_api.get_standings("serie_a")
+        self.assertEqual(football_api._response_cache, {})
+
+    async def test_an_empty_table_is_asked_for_again_soon(self) -> None:
+        api = AsyncMock(return_value={"standings": []})
+        with (
+            patch.object(football_api, "_api_request", api),
+            patch.object(football_api, "_table_ttl", return_value=21600),
+        ):
+            await football_api.get_standings("serie_a")
+            ttl = api.call_args.kwargs["ttl"]
+            self.assertEqual(ttl({"standings": [{"table": []}]}), football_api._TTL_STANDINGS)
+            self.assertEqual(ttl(_TABLE), 21600)
+
+    async def test_search_keeps_its_clubs_when_a_table_is_empty(self) -> None:
+        _reset_search()
+        self.addCleanup(_reset_search)
+        club = {"id": 57, "name": "Arsenal FC", "aliases": []}
+        football_api._search_sources["teams"]["premier_league"] = [club]
+        with patch.object(football_api, "_api_request", AsyncMock(return_value={"standings": []})):
+            self.assertEqual([t["id"] for t in await football_api.search_teams("arsenal")], [57])
+            self.assertEqual(await football_api.search_teams("zzz"), [])
+
+    async def test_a_saved_table_only_answers_for_its_own_season(self) -> None:
+        empty = {"standings": []}
+        past = {**_TABLE, "season": {"startDate": "2024-08-16"}}
+        api = AsyncMock(side_effect=[_TABLE, past, empty, empty])
+        with patch.object(football_api, "_api_request", api):
+            await football_api.get_standings("serie_a")
+            await football_api.get_standings("serie_a", 2024)
+            current = await football_api.get_standings("serie_a", 2026)
+            self.assertEqual((current["season"], current["stale"]), ("2026", True))
+            self.assertEqual((await football_api.get_standings("serie_a", 2024))["standings"], [])
+
+    async def test_a_saved_table_in_use_is_not_evicted(self) -> None:
+        api = AsyncMock(side_effect=[_TABLE, {"standings": []}, {"standings": []}])
+        with (
+            patch.object(football_api, "_api_request", api),
+            patch.object(football_api, "_CACHE_MAX_ENTRIES", 2),
+        ):
+            await football_api.get_standings("serie_a")
+            await football_api._set_cached_response("/teams/1", {})
+            await football_api.get_standings("serie_a")
+            await football_api._set_cached_response("/teams/2", {})
+            self.assertEqual(len((await football_api.get_standings("serie_a"))["standings"]), 1)
 
     async def test_a_result_counts_as_soon_as_the_scores_show_it(self) -> None:
         kickoff = (datetime.now(UTC) - timedelta(hours=2)).isoformat()
@@ -837,7 +917,7 @@ class ApiRequestTests(unittest.IsolatedAsyncioTestCase):
                 }
 
                 async def reply(_request, feed=feed):
-                    return httpx.Response(200, json=feed)
+                    return httpx.Response(200, json={**feed, **_TABLE})
 
                 self.serve(reply)
                 self.setUp()
@@ -864,7 +944,7 @@ class ApiRequestTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_tables_are_kept_briefly_without_a_recent_fixture_list(self) -> None:
         async def reply(_request):
-            return httpx.Response(200, json={"matches": []})
+            return httpx.Response(200, json={"matches": [], **_TABLE})
 
         for name, age in {"never loaded": None, "too old": football_api.MAX_STALE_SECONDS}.items():
             with self.subTest(name):

@@ -459,38 +459,71 @@ def _league_phase_table(matches: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return [{**row, "position": i} for i, row in enumerate(table, start=1)]
 
 
+_empty_tables: set[str] = set()
+
+
+def _has_table(data: dict[str, Any]) -> bool:
+    return any(t.get("table") for t in data.get("standings", []))
+
+
+async def _last_good_table(code: str, data: dict[str, Any], season: int | None) -> dict[str, Any]:
+    """`data`, or the last table that had rows, marked stale, if the provider sent an empty one."""
+    key = f"last-table/{code}"
+    if _has_table(data):
+        if not season:
+            _empty_tables.discard(code)
+            if not data.get("stale"):
+                await _set_cached_response(key, data, ttl=0)
+        return data
+    if not season and code not in _empty_tables:
+        _empty_tables.add(code)
+        # An error, so that Sentry reports it: the request itself succeeded.
+        logger.error("Football API sent an empty table for %s", code)
+    saved = _get_stale_response(key)
+    if saved is None or (season and not saved["season"]["startDate"].startswith(str(season))):
+        return data
+    # Back to the end of the eviction order, or a busy day would drop it mid-outage.
+    _response_cache[key] = _response_cache.pop(key)
+    return saved
+
+
 async def get_standings(
     competition: str, season: int | None = None, *, is_stale_ok: bool = False
 ) -> dict[str, Any]:
     """Get league standings."""
     code = _normalize_competition(competition)
     params = {"season": season} if season else {}
-    data = await _api_request(
+    sent = await _api_request(
         f"/competitions/{code}/standings",
         params,
-        ttl=_table_ttl(code, _TTL_STANDINGS),
+        # Ask again soon after an empty table, however quiet the week.
+        ttl=lambda d: _table_ttl(code, _TTL_STANDINGS) if _has_table(d) else _TTL_STANDINGS,
         is_stale_ok=is_stale_ok,
     )
-    tables = data.get("standings", [])
-    is_stale = data.get("stale", False)
-    # The provider has sent this table empty in mid-season, with every result still available.
-    if code == "CL" and not any(t.get("table") for t in tables):
+    data = await _last_good_table(code, sent, season)
+    if code == "CL" and not _has_table(sent):
         current = await _get_season_matches(code)
-        matches = [
-            m
-            for m in current.get("matches", [])
-            if not season or m["season"]["startDate"].startswith(str(season))
-        ]
-        tables = [{"type": "TOTAL", "table": _league_phase_table(matches)}]
-        is_stale = is_stale or current.get("stale", False)
+        table = _league_phase_table(
+            [
+                m
+                for m in current.get("matches", [])
+                if not season or m["season"]["startDate"].startswith(str(season))
+            ]
+        )
+        if table:
+            data = {
+                **sent,
+                "stale": current.get("stale", False),
+                "standings": [{"type": "TOTAL", "table": table}],
+            }
 
     standings = []
-    for table in tables:
-        if table.get("type") == "TOTAL":
-            for entry in table.get("table", []):
+    for group in data.get("standings", []):
+        if group.get("type") == "TOTAL":
+            for entry in group.get("table", []):
                 standings.append(
                     {
-                        "group": table.get("group"),  # e.g. "GROUP A"; None for league tables
+                        "group": group.get("group"),  # e.g. "GROUP A"; None for league tables
                         "position": entry.get("position"),
                         "team": entry.get("team", {}).get("name"),
                         "team_id": entry.get("team", {}).get("id"),
@@ -510,7 +543,7 @@ async def get_standings(
                 )
 
     return {
-        "stale": is_stale,
+        "stale": data.get("stale", False),
         "competition": data.get("competition", {}).get("name"),
         "season": data.get("season", {}).get("startDate", "")[:4],
         "standings": standings,
@@ -807,7 +840,7 @@ async def _search_rows(kind: str) -> list[dict[str, Any]]:
             for competition, result in zip(SEASON_STATS_COMPETITIONS, results):
                 if isinstance(result, BaseException):
                     logger.warning("Search kept old %s for %s: %s", kind, competition, result)
-                else:
+                elif result["rows"] or competition not in sources:
                     sources[competition] = result["rows"]
             failed = any(_is_failed_or_stale(r) for r in results)
             _search_expires[kind] = time.monotonic() + (

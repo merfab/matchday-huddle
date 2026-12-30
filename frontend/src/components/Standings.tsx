@@ -74,6 +74,11 @@ export function Standings({
       </div>
 
       <div className="mt-1 min-h-0 flex-1 space-y-0.5 overflow-y-auto pr-1 scrollbar-thin">
+        {standings.length === 0 && (
+          <p className="px-2 py-3 text-xs text-slate-400">
+            The table isn&apos;t available right now.
+          </p>
+        )}
         {standings.map((row) => {
           const zone = zoneAt(zones, row.position);
           const isFavourite = row.team_id === favourite?.id;

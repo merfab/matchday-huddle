@@ -22,6 +22,7 @@ Internal work (CI, refactors, dependency bumps) is left out.
 - Home and away teams line up exactly in match lists, and the outline around a selected button keeps its shape.
 - The Champions League table is back: when our data source sends it empty, we work it out from the results.
 - Search finds clubs by the names we show, such as Bayern Munich, Celta Vigo and Racing Santander.
+- League tables no longer go blank when our data source sends an empty one: the last good table stays up for a day, marked as possibly out of date.
 
 ## 2026-12-28
 

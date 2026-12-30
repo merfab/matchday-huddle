@@ -991,6 +991,16 @@ test("a league page says when it is showing saved data", async ({ page }) => {
   await expect(notice).toHaveCount(0);
 });
 
+test("a league page says when its table is missing", async ({ page }) => {
+  await page.route("**/api/dashboard?**", (r) =>
+    r.fulfill({ json: { ...dashboard, standings: [] } }),
+  );
+  await page.goto("/standings/premier_league");
+  await expect(
+    page.getByText("The table isn't available right now."),
+  ).toBeVisible();
+});
+
 test("club and player pages say when their numbers are saved ones", async ({
   page,
 }) => {
