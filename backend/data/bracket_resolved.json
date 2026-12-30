@@ -1,0 +1,194 @@
+{
+  "1A": {
+    "crest": "https://crests.football-data.org/769.svg",
+    "id": 769,
+    "name": "Mexico",
+    "tla": "MEX"
+  },
+  "1B": {
+    "crest": "https://crests.football-data.org/788.svg",
+    "id": 788,
+    "name": "Switzerland",
+    "tla": "SUI"
+  },
+  "1C": {
+    "crest": "https://crests.football-data.org/764.svg",
+    "id": 764,
+    "name": "Brazil",
+    "tla": "BRA"
+  },
+  "1D": {
+    "crest": "https://crests.football-data.org/usa.svg",
+    "id": 771,
+    "name": "United States",
+    "tla": "USA"
+  },
+  "1E": {
+    "crest": "https://crests.football-data.org/759.svg",
+    "id": 759,
+    "name": "Germany",
+    "tla": "GER"
+  },
+  "1F": {
+    "crest": "https://crests.football-data.org/8601.svg",
+    "id": 8601,
+    "name": "Netherlands",
+    "tla": "NED"
+  },
+  "1G": {
+    "crest": "https://crests.football-data.org/805.svg",
+    "id": 805,
+    "name": "Belgium",
+    "tla": "BEL"
+  },
+  "1H": {
+    "crest": "https://crests.football-data.org/760.svg",
+    "id": 760,
+    "name": "Spain",
+    "tla": "ESP"
+  },
+  "1I": {
+    "crest": "https://crests.football-data.org/773.svg",
+    "id": 773,
+    "name": "France",
+    "tla": "FRA"
+  },
+  "1J": {
+    "crest": "https://crests.football-data.org/762.png",
+    "id": 762,
+    "name": "Argentina",
+    "tla": "ARG"
+  },
+  "1K": {
+    "crest": "https://crests.football-data.org/818.svg",
+    "id": 818,
+    "name": "Colombia",
+    "tla": "COL"
+  },
+  "1L": {
+    "crest": "https://crests.football-data.org/770.svg",
+    "id": 770,
+    "name": "England",
+    "tla": "ENG"
+  },
+  "2A": {
+    "crest": "https://crests.football-data.org/9396.svg",
+    "id": 774,
+    "name": "South Africa",
+    "tla": "RSA"
+  },
+  "2B": {
+    "crest": "https://crests.football-data.org/canada.svg",
+    "id": 828,
+    "name": "Canada",
+    "tla": "CAN"
+  },
+  "2C": {
+    "crest": "https://crests.football-data.org/morocco.svg",
+    "id": 815,
+    "name": "Morocco",
+    "tla": "MAR"
+  },
+  "2D": {
+    "crest": "https://crests.football-data.org/779.svg",
+    "id": 779,
+    "name": "Australia",
+    "tla": "AUS"
+  },
+  "2E": {
+    "crest": "https://crests.football-data.org/787.svg",
+    "id": 1935,
+    "name": "Ivory Coast",
+    "tla": "CIV"
+  },
+  "2F": {
+    "crest": "https://crests.football-data.org/766.svg",
+    "id": 766,
+    "name": "Japan",
+    "tla": "JPN"
+  },
+  "2G": {
+    "crest": "https://crests.football-data.org/825.svg",
+    "id": 825,
+    "name": "Egypt",
+    "tla": "EGY"
+  },
+  "2H": {
+    "crest": "https://crests.football-data.org/cape_verde.svg",
+    "id": 1930,
+    "name": "Cape Verde Islands",
+    "tla": "CPV"
+  },
+  "2I": {
+    "crest": "https://crests.football-data.org/813.svg",
+    "id": 8872,
+    "name": "Norway",
+    "tla": "NOR"
+  },
+  "2J": {
+    "crest": "https://crests.football-data.org/816.svg",
+    "id": 816,
+    "name": "Austria",
+    "tla": "AUT"
+  },
+  "2K": {
+    "crest": "https://crests.football-data.org/765.svg",
+    "id": 765,
+    "name": "Portugal",
+    "tla": "POR"
+  },
+  "2L": {
+    "crest": "https://crests.football-data.org/799.svg",
+    "id": 799,
+    "name": "Croatia",
+    "tla": "CRO"
+  },
+  "3rd-1": {
+    "crest": "https://crests.football-data.org/761.svg",
+    "id": 761,
+    "name": "Paraguay",
+    "tla": "PAR"
+  },
+  "3rd-2": {
+    "crest": "https://crests.football-data.org/792.svg",
+    "id": 792,
+    "name": "Sweden",
+    "tla": "SWE"
+  },
+  "3rd-3": {
+    "crest": "https://crests.football-data.org/791.svg",
+    "id": 791,
+    "name": "Ecuador",
+    "tla": "ECU"
+  },
+  "3rd-4": {
+    "crest": "https://crests.football-data.org/congo_dr.svg",
+    "id": 1934,
+    "name": "Congo DR",
+    "tla": "COD"
+  },
+  "3rd-5": {
+    "crest": "https://crests.football-data.org/bosnia.svg",
+    "id": 1060,
+    "name": "Bosnia-Herzegovina",
+    "tla": "BIH"
+  },
+  "3rd-6": {
+    "crest": "https://crests.football-data.org/senegal.svg",
+    "id": 804,
+    "name": "Senegal",
+    "tla": "SEN"
+  },
+  "3rd-7": {
+    "crest": "https://crests.football-data.org/algeria.svg",
+    "id": 778,
+    "name": "Algeria",
+    "tla": "ALG"
+  },
+  "3rd-8": {
+    "crest": "https://crests.football-data.org/ghana.svg",
+    "id": 763,
+    "name": "Ghana",
+    "tla": "GHA"
+  }
+}
