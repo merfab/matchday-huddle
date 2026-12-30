@@ -1,0 +1,13 @@
+{
+  "name": "soccerhub",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Root package for repo-wide tooling (husky, lint-staged). App code lives in frontend/ and backend/.",
+  "scripts": {
+    "prepare": "husky"
+  },
+  "devDependencies": {
+    "husky": "^9.1.7",
+    "lint-staged": "^17.0.4"
+  }
+}

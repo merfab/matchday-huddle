@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# Run formatters/linters on staged files (fast).
+npx lint-staged || exit 1
+
+# Whole-project typecheck — only when staged set includes frontend TS/TSX files.
+if git diff --cached --name-only --diff-filter=ACMR | grep -qE '^frontend/.*\.(ts|tsx)$'; then
+  (cd frontend && npm run --silent typecheck) || exit 1
+fi
