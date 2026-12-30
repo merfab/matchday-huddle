@@ -1,95 +1,143 @@
 # Matchday Huddle
 
-A live football app with an AI agent, Statto, that looks things up before it answers.
+[![CI](https://github.com/merfab/matchday-huddle/actions/workflows/ci.yml/badge.svg)](https://github.com/merfab/matchday-huddle/actions/workflows/ci.yml)
 
-**[Try it live](https://www.matchdayhuddle.com)** · [Architecture](./docs/ARCHITECTURE.md) · [Changelog](./CHANGELOG.md)
+Live football scores, tables, news and club data, with an AI agent that answers questions from live sources. Covers the Premier League, La Liga, Bundesliga, Serie A, Ligue 1 and the Champions League.
 
-![Statto answering a question about Mohamed Salah and João Pedro next to live Premier League scores](./docs/statto.jpg)
+**[Live site](https://www.matchdayhuddle.com)** · [Architecture](./docs/ARCHITECTURE.md) · [Changelog](./CHANGELOG.md)
 
-## The problem
+![Premier League table and results, with the Statto agent answering a question about recent and upcoming matches](./docs/images/overview.jpg)
 
-Ask a language model where a footballer plays and it answers from training data, confidently, even when the player has moved. An early version of Statto did this: it said Salah was at Liverpool months after he had left.
+## Features
 
-Telling the model to check wasn't enough, so the code now makes it check.
+- **Live matches:** scores, results and fixtures for every league, updated without a reload.
+- **Leagues, clubs and players:** tables, top scorers, squads, form, head-to-head and season stats.
+- **Statto, the AI agent:** answers questions using 15 data tools and streams the reply as it is written.
+- **Daily brief:** an automated summary of the day's top stories, grounded in verified results.
+- **News:** BBC Sport, ESPN, The Guardian and Sky Sports in one feed, filtered by league, transfers or injuries.
+- **Fantasy Premier League:** a manager's rank, squad and season history.
 
-## How Statto works
+| Matches | Club profile |
+|---|---|
+| ![Matches grouped by day and league](./docs/images/matches.jpg) | ![Club page with league position, form, next match and squad](./docs/images/club.jpg) |
 
-```mermaid
-flowchart LR
-  Q([Question]) --> A["Agent<br/>Kimi"]
-  A -- "first step must be a tool call" --> T["Tools<br/>scores · stats · injuries<br/>news · web · Wikipedia"]
-  T -- "results, or a labelled error" --> A
-  A -- "enough evidence, or 8 rounds used" --> R([Streamed answer])
-```
+## Architecture
 
-- **Lookup first.** Every new question must start with a tool call (`tool_choice="required"`). Small talk has its own no-op tool, so greetings stay quick.
-- **Failures are contained.** A failed lookup goes back to the model as a labelled error, so it can retry, use another source or say the data is unavailable. One rate limit doesn't sink the whole answer.
-- **Cost is bounded.** At most 8 tool rounds per question, then a final answer with tools switched off. Chat is also rate limited per visitor and in total.
-- **Tested against the real model.** [`ask_statto.py`](./backend/scripts/ask_statto.py) asks questions that have caught wrong answers before, plus a made-up player. It flags answers with no working lookup and links that no source returned.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./docs/images/architecture-dark.svg">
+  <img alt="System architecture: a Next.js frontend and a FastAPI backend, with two AI workflows on a shared data layer" src="./docs/images/architecture-light.svg">
+</picture>
 
-The code: [`agent.py`](./backend/src/agent.py) (agent and 15 data tools), [`graph.py`](./backend/src/graph.py) (LangGraph workflow and error handling), [`prompts.py`](./backend/src/prompts.py).
+The frontend and backend are independent packages that communicate only over HTTP. The API, the agent and the daily brief share one data layer, which keeps caching and failure handling in one place.
 
-The same agent also researches a [daily news brief](./backend/src/daily_brief.py). Claude writes it from those notes and verified fixtures, with Kimi as the fallback writer.
+### Agent
 
-## What I learned
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./docs/images/agent-dark.svg">
+  <img alt="Agent loop: the agent node calls tools through a tool node until it can answer" src="./docs/images/agent-light.svg">
+</picture>
 
-- **A prompt is a request; code can insist.** The rule "don't answer from memory" was ignored until the first tool call became mandatory.
-- **Looking up isn't enough if you look in the wrong place.** Forced to check on Salah, the model looked up Liverpool. It now has to search for the person, not the club it remembers.
-- **Passing tests don't mean good answers.** Unit tests use a fake model and passed while Statto was wrong. That's why the real-model check exists.
-- **What this can't promise.** The model can still misread a source, and a source can be wrong. Answers from the web and Wikipedia link to their sources so people can check.
+Statto is a two-node LangGraph workflow. The model chooses the tools; the code enforces the limits.
+
+## Design
+
+| Concern | Approach |
+|---|---|
+| **Grounded answers** | Every new question must begin with a tool call. Statto is instructed to link its news, web and Wikipedia sources, and the evaluation script flags any link no tool returned. |
+| **Bounded cost** | At most 8 tool rounds per question, rate limits per visitor and overall, and capped input length. |
+| **Partial failure** | A failed tool returns a labeled error to the model, which can retry, switch source or report the gap. |
+| **Provider limits** | All leagues share one live-score request. Responses are cached by how quickly they change. |
+| **Outages** | Saved football data is served for up to 24 hours and marked as stale. Individual live matches return an error instead of an old score. |
+| **Page speed** | League, club and player pages are served from cache and refreshed in the browser. |
+| **Privacy** | Error reports exclude cookies, headers, request bodies and IP addresses, enforced by tests. |
+
+[Architecture](./docs/ARCHITECTURE.md) covers these decisions and their trade-offs.
 
 ## Stack
 
-| Part | Built with |
+| Area | Technology |
 |---|---|
-| AI | LangGraph, LangChain, Kimi (Moonshot), Claude |
-| Backend | Python 3.12, FastAPI, SQLite, server-sent events |
-| Frontend | Next.js 16, React 19, TypeScript, Tailwind CSS 4 |
-| Quality | pytest, Vitest, Playwright, Ruff, mypy, ESLint, GitHub Actions |
-| Production | Render, Vercel, Sentry |
+| Frontend | Next.js 16, React 19, TypeScript 6, Tailwind CSS 4 |
+| Backend | Python 3.12, FastAPI, SQLite |
+| AI | LangGraph, LangChain, Kimi (agent), Claude (daily brief) |
+| Testing | pytest, Vitest, Playwright |
+| Code quality | Ruff, mypy, ESLint, Prettier |
+| Operations | Docker, GitHub Actions, Render, Vercel, Sentry |
 
-## Run it
+## Getting started
 
-You need [uv](https://docs.astral.sh/uv/), Node.js 24 and npm.
+**Requirements:** [uv](https://docs.astral.sh/uv/), Node.js 24 and npm.
 
 ```bash
+git clone https://github.com/merfab/matchday-huddle.git
+cd matchday-huddle
+
 npm ci
 npm ci --prefix frontend
 uv sync --project backend
+cp backend/.env.example backend/.env
 ```
 
-Create `backend/.env` with your own keys:
+Add your keys to `backend/.env`. The frontend needs no local settings.
 
-```bash
-FOOTBALL_DATA_API_KEY=your_key   # free at football-data.org
-MOONSHOT_API_KEY=your_key        # only for the chat
-```
+| Variable | Needed for |
+|---|---|
+| `FOOTBALL_DATA_API_KEY` | Tables, fixtures, scores and squads ([free key](https://www.football-data.org)) |
+| `MOONSHOT_API_KEY` | Chat |
+| `ANTHROPIC_API_KEY` | Generating the daily brief |
 
-Don't copy `backend/.env.example`: it lists every setting with production values. Then start both servers:
+Start both servers:
 
 ```bash
 make dev
 ```
 
-Open [localhost:3000](http://localhost:3000). The API docs are at [localhost:8000/docs](http://localhost:8000/docs).
+The site runs at [localhost:3000](http://localhost:3000) and the API reference at [localhost:8000/docs](http://localhost:8000/docs).
 
-## Test it
-
-None of these need keys:
+## Testing
 
 ```bash
 make lint typecheck test
-cd frontend && npx playwright install chromium && npm run test:e2e
 ```
 
-To question the real model, which needs both keys and costs a little:
+Browser tests run against a mock API:
 
 ```bash
-cd backend && uv run python scripts/ask_statto.py
+cd frontend
+npx playwright install chromium
+npm run test:e2e
 ```
 
-## About this repository
+None of these need API keys. CI runs them on every pull request and push to `main`, and builds the backend image.
 
-This is a public copy of the code behind the live site. Development and deployment happen in a private repository, so the commits here introduce the finished code one part at a time.
+Agent evaluation runs a fixed set of questions against the live model and flags ungrounded answers and unsupported links. It needs the football-data.org and Moonshot keys, and uses paid API calls:
 
-© Mehari Tesfay. All rights reserved.
+```bash
+cd backend
+uv run python scripts/ask_statto.py
+```
+
+## Project structure
+
+```text
+backend/
+  app.py              HTTP API, event streams, rate limits
+  src/agent.py        Agent node and tools
+  src/graph.py        LangGraph workflow and tool error handling
+  src/daily_brief.py  Daily brief pipeline
+  src/tools/          Data layer: football, FPL, news, web, Wikipedia
+  scripts/            Agent evaluation and maintenance jobs
+  tests/
+frontend/
+  src/app/            Pages
+  src/components/     Shared UI
+  src/lib/            API client and domain logic
+  tests/e2e/          Browser tests and mock API
+docs/                 Architecture and images
+```
+
+## License
+
+Copyright © 2026 Mehari Tesfay. All rights reserved.
+
+This repository is a public release of a privately developed codebase. The source is available for reference only.

@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 300" role="img" aria-labeledby="t d" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif">
+<title id="t">Statto agent loop</title><desc id="d">A question goes to the agent node, which must call a tool first. The tool node runs the calls and returns results or labeled errors. The loop repeats up to eight rounds, then the answer is streamed to the browser.</desc>
+<defs><marker id="a" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L8 4L0 8z" fill="#6e7781"/></marker></defs>
+<rect x="20" y="40" width="170" height="80" rx="40" fill="#ffffff" stroke="#d0d7de" stroke-width="1"/>
+<text x="105.0" y="76.0" font-size="15" font-weight="600" fill="#1f2328" text-anchor="middle">Question</text>
+<text x="105.0" y="96.0" font-size="13" font-weight="400" fill="#59636e" text-anchor="middle">history · current page</text>
+<rect x="330" y="40" width="220" height="80" rx="8" fill="#f5f0ff" stroke="#7c3aed" stroke-width="1.5"/>
+<text x="440.0" y="76.0" font-size="15" font-weight="600" fill="#1f2328" text-anchor="middle">Agent node</text>
+<text x="440.0" y="96.0" font-size="13" font-weight="400" fill="#59636e" text-anchor="middle">Kimi · first call must use a tool</text>
+<rect x="890" y="40" width="170" height="80" rx="40" fill="#ffffff" stroke="#d0d7de" stroke-width="1"/>
+<text x="975.0" y="76.0" font-size="15" font-weight="600" fill="#1f2328" text-anchor="middle">Answer</text>
+<text x="975.0" y="96.0" font-size="13" font-weight="400" fill="#59636e" text-anchor="middle">streamed as written</text>
+<rect x="330" y="200" width="220" height="80" rx="8" fill="#f5f0ff" stroke="#7c3aed" stroke-width="1.5"/>
+<text x="440.0" y="236.0" font-size="15" font-weight="600" fill="#1f2328" text-anchor="middle">Tool node</text>
+<text x="440.0" y="256.0" font-size="13" font-weight="400" fill="#59636e" text-anchor="middle">runs calls, contains failures</text>
+<rect x="640" y="182" width="420" height="98" rx="12" fill="#f6f8fa" stroke="#d0d7de"/>
+<text x="660" y="208" font-size="11" font-weight="600" fill="#59636e" text-anchor="start" letter-spacing="0.8">15 DATA TOOLS</text>
+<text x="660" y="238" font-size="13" font-weight="400" fill="#1f2328" text-anchor="start">Tables · fixtures · match details · clubs · head-to-head</text>
+<text x="660" y="260" font-size="13" font-weight="400" fill="#1f2328" text-anchor="start">Injuries · player stats · news · web · Wikipedia</text>
+<path d="M190 80H328" fill="none" stroke="#6e7781" stroke-width="1.5" marker-end="url(#a)"/>
+<path d="M550 80H888" fill="none" stroke="#6e7781" stroke-width="1.5" marker-end="url(#a)"/>
+<text x="719" y="70" font-size="12" font-weight="400" fill="#59636e" text-anchor="middle">no more tool calls, or 8 rounds used</text>
+<path d="M400 120V198" fill="none" stroke="#6e7781" stroke-width="1.5" marker-end="url(#a)"/>
+<text x="390" y="164" font-size="12" font-weight="400" fill="#59636e" text-anchor="end">tool calls</text>
+<path d="M480 200V122" fill="none" stroke="#6e7781" stroke-width="1.5" marker-end="url(#a)"/>
+<text x="490" y="164" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">results or labeled errors</text>
+<path d="M550 240H638" fill="none" stroke="#6e7781" stroke-width="1.5" marker-end="url(#a)" marker-start="url(#a)"/>
+</svg>
