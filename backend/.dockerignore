@@ -1,0 +1,41 @@
+# Version control
+.git
+.gitignore
+
+# Environment files (use Cloud Run secrets instead)
+.env
+.env.local
+.env.development
+setup-gcp.sh
+
+# Python cache
+__pycache__
+*.pyc
+*.pyo
+*.pyd
+
+# Virtual environments
+venv/
+.venv
+env/
+
+# IDEs
+.vscode/
+.idea/
+.DS_Store
+
+# Testing
+tests/
+.pytest_cache
+
+# Logs
+*.log
+logs/
+
+# Documentation
+docs/
+README.md
+
+# Docker files
+Dockerfile
+.dockerignore
