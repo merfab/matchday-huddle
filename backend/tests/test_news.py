@@ -47,7 +47,7 @@ class LeagueFeedTests(unittest.IsolatedAsyncioTestCase):
             _article(title="Barcelona beat Getafe", link="https://x/1"),
             _article(title="Chelsea 5-1 Bournemouth", link="https://x/2"),
         ]
-        fetch = AsyncMock(return_value=articles)
+        fetch = AsyncMock(return_value=(articles, []))
         with patch.object(news, "_fetch_feed_set", fetch):
             out = await news.get_news(competition="la_liga", limit=50)
         self.assertEqual([a["link"] for a in out["articles"]], ["https://x/1"])
@@ -56,7 +56,7 @@ class LeagueFeedTests(unittest.IsolatedAsyncioTestCase):
         )
 
     async def test_source_filter_keeps_that_outlets_section(self) -> None:
-        fetch = AsyncMock(return_value=[])
+        fetch = AsyncMock(return_value=([], []))
         with patch.object(news, "_fetch_feed_set", fetch):
             await news.get_news(source="guardian", competition="la_liga")
         self.assertEqual(
@@ -70,7 +70,7 @@ class LeagueFeedTests(unittest.IsolatedAsyncioTestCase):
             _article(title="Last month", published=_days_ago(29)),
             _article(title="Undated", published=""),
         ]
-        with patch.object(news, "_fetch_feed_set", new=AsyncMock(return_value=articles)):
+        with patch.object(news, "_fetch_feed_set", new=AsyncMock(return_value=(articles, []))):
             out = await news.get_news(limit=50)
         self.assertEqual(sorted(a["title"] for a in out["articles"]), ["Last month", "Undated"])
 
@@ -84,10 +84,11 @@ class FetchFeedSetTests(unittest.IsolatedAsyncioTestCase):
 
         feeds = [("bbc", "ok"), ("sky", "cancelled")]
         with patch.object(news, "_fetch_rss", fetch):
-            articles = await news._fetch_feed_set(feeds)
+            articles, failed_sources = await news._fetch_feed_set(feeds)
 
         self.assertEqual([a["title"] for a in articles], ["Kept story"])
         self.assertEqual(articles[0]["source"], "bbc")
+        self.assertEqual(failed_sources, ["sky"])
 
     async def test_every_feed_failing_is_an_outage_not_an_empty_day(self) -> None:
         with patch.object(news, "_fetch_rss", AsyncMock(side_effect=OSError("down"))):
@@ -98,12 +99,39 @@ class FetchFeedSetTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_working_feeds_without_stories_are_an_empty_day(self) -> None:
         with patch.object(news, "_fetch_rss", AsyncMock(return_value=[])):
-            self.assertEqual(await news.get_news(), {"articles": [], "count": 0})
+            self.assertEqual(
+                await news.get_news(), {"articles": [], "count": 0, "failed_sources": []}
+            )
+
+    async def test_every_lookup_names_the_outlets_it_could_not_read(self) -> None:
+        async def fetch(url: str) -> list[dict]:
+            if "guardian" in url or "skysports" in url:
+                raise OSError("down")
+            return []
+
+        with patch.object(news, "_fetch_rss", fetch):
+            for lookup in (
+                news.get_news(competition="la_liga"),
+                news.get_transfer_news(),
+                news.get_match_reports(),
+            ):
+                out = await lookup
+                self.assertEqual(out["failed_sources"], ["guardian", "skysports"])
+
+    async def test_an_outlet_is_named_even_if_only_its_league_section_failed(self) -> None:
+        async def fetch(url: str) -> list[dict]:
+            if "laligafootball" in url:
+                raise OSError("down")
+            return []
+
+        with patch.object(news, "_fetch_rss", fetch):
+            out = await news.get_news(competition="la_liga")
+        self.assertEqual(out["failed_sources"], ["guardian"])
 
 
 class GetNewsTests(unittest.IsolatedAsyncioTestCase):
     async def _call(self, articles: list[dict], **kwargs):
-        with patch.object(news, "_fetch_feed_set", new=AsyncMock(return_value=articles)):
+        with patch.object(news, "_fetch_feed_set", new=AsyncMock(return_value=(articles, []))):
             return await news.get_news(**kwargs)
 
     async def test_filters_by_competition_keywords(self) -> None:
@@ -165,7 +193,7 @@ class GetNewsTests(unittest.IsolatedAsyncioTestCase):
         articles = [
             _article(title="Transfer window: all deals from Europe's top five leagues"),
         ]
-        with patch.object(news, "_fetch_feed_set", new=AsyncMock(return_value=articles)):
+        with patch.object(news, "_fetch_feed_set", new=AsyncMock(return_value=(articles, []))):
             out = await news.get_transfer_news()
         titles = [a["title"] for a in out["articles"]]
         self.assertIn("Transfer window: all deals from Europe's top five leagues", titles)
@@ -226,7 +254,7 @@ class GetTransferNewsTests(unittest.IsolatedAsyncioTestCase):
             _article(title="Liverpool win 3-0"),
             _article(title="Saka contract extension talks"),
         ]
-        with patch.object(news, "_fetch_feed_set", new=AsyncMock(return_value=articles)):
+        with patch.object(news, "_fetch_feed_set", new=AsyncMock(return_value=(articles, []))):
             out = await news.get_transfer_news()
         titles = [a["title"] for a in out["articles"]]
         self.assertIn("Real Madrid signs new forward", titles)
@@ -245,7 +273,7 @@ class GetTransferNewsTests(unittest.IsolatedAsyncioTestCase):
             _article(title="Chiesa eyes Liverpool exit - Saturday's gossip"),
             _article(title="Arsenal complete loan move for winger"),
         ]
-        with patch.object(news, "_fetch_feed_set", new=AsyncMock(return_value=articles)):
+        with patch.object(news, "_fetch_feed_set", new=AsyncMock(return_value=(articles, []))):
             out = await news.get_transfer_news(limit=50)
         self.assertEqual(
             sorted(a["title"] for a in out["articles"]),
@@ -267,7 +295,9 @@ class TransferVocabularyTests(unittest.IsolatedAsyncioTestCase):
             "Kane rumours: release clause revealed",
         ]
         with patch.object(
-            news, "_fetch_feed_set", new=AsyncMock(return_value=[_article(title=t) for t in titles])
+            news,
+            "_fetch_feed_set",
+            new=AsyncMock(return_value=([_article(title=t) for t in titles], [])),
         ):
             out = await news.get_transfer_news(limit=50)
         self.assertEqual(out["count"], len(titles))
@@ -278,7 +308,7 @@ class TransferVocabularyTests(unittest.IsolatedAsyncioTestCase):
             _article(title="Chelsea sign striker"),
             _article(title="Arsenal draw 1-1", description="transfer"),
         ]
-        with patch.object(news, "_fetch_feed_set", new=AsyncMock(return_value=articles)):
+        with patch.object(news, "_fetch_feed_set", new=AsyncMock(return_value=(articles, []))):
             out = await news.get_transfer_news(team="arsenal")
         self.assertEqual([a["title"] for a in out["articles"]], ["Arsenal sign winger"])
 
@@ -290,7 +320,7 @@ class GetMatchReportsTests(unittest.IsolatedAsyncioTestCase):
             _article(title="Match report: City stumble"),  # keyword
             _article(title="Pre-match build-up"),  # neither
         ]
-        with patch.object(news, "_fetch_feed_set", new=AsyncMock(return_value=articles)):
+        with patch.object(news, "_fetch_feed_set", new=AsyncMock(return_value=(articles, []))):
             out = await news.get_match_reports()
         titles = [a["title"] for a in out["articles"]]
         self.assertIn("Arsenal 3-1 Chelsea", titles)

@@ -10,6 +10,7 @@ Internal work (CI, refactors, dependency bumps) is left out.
 
 - Club and player pages say when a squad or profile is a saved copy that may be out of date, not only when scores are.
 - Statto says when it can't reach any of its news sources, instead of answering as if there were none.
+- When only some news sources are down and the rest have no answer, Statto names the ones it couldn't check.
 
 ## 2026-12-29
 

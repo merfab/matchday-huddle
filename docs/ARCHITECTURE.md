@@ -43,7 +43,7 @@
 ### Failure handling
 
 - **Invalid arguments** return to the model with the reason, so it can correct the call.
-- **Provider failures** return a labeled error. Results from other tools are kept. News tools skip feeds that fail, and return an error if they all do.
+- **Provider failures** return a labeled error. Results from other tools are kept. News tools skip feeds that fail and name those outlets in the result, so Statto can say what it couldn't check. They return an error if every feed fails.
 - **Unexpected errors** are logged in full. The model sees only a generic message.
 - **Model failures** reach the browser as an `error` event, never as answer text.
 
@@ -77,6 +77,7 @@ The football provider allows about 10 requests a minute across all visitors, so 
 | Fantasy Premier League | 5 minutes for managers, 1 hour for players |
 
 - **Shared live scores.** One request covers every league, and its scores are merged into each cached season. In a simulated hour with six leagues playing, this cut provider requests from 263 to 138.
+- **Score delay.** The free plan delays scores. In one evening of live matches, goals and final whistles arrived about 3 to 5 minutes late, and half-time wasn't reported. Polling more often wouldn't help.
 - **Stale fallback.** Expired football responses are kept for up to 24 hours and used if the provider fails or sends an empty table. They then carry `stale: true`, which the site shows and Statto mentions. Table position, form and head-to-head in match details are the exception. A single live match never uses this, because an old score could pass for a current one.
 - **Cooldown.** After a rate limit or outage, requests with a saved copy skip the provider for 30 seconds.
 - **Restarts.** The cache is saved to SQLite on shutdown and restored on startup.
@@ -100,4 +101,4 @@ The football provider allows about 10 requests a minute across all visitors, so 
 | SQLite and an in-process cache | No extra infrastructure | One backend instance |
 | Mandatory first tool call | Answers start from current data | Extra latency on every question |
 | Stale data during outages | Pages stay available | Data can be more than a day old |
-| Free data plan | No data cost | No line-ups or goal events |
+| Free data plan | No data cost | Scores a few minutes late, no line-ups or goal events |

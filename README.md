@@ -45,7 +45,7 @@ Statto is a two-node LangGraph workflow. The model chooses the tools; the code e
 |---|---|
 | **Grounded answers** | Every new question must begin with a tool call. Statto is instructed to link its news, web and Wikipedia sources, and the evaluation script flags any link no tool returned. |
 | **Bounded cost** | At most 8 tool rounds per question, rate limits per visitor and overall, and capped input length. |
-| **Partial failure** | A failed lookup returns a labeled error to the model, which can retry, switch source or report the gap. News skips feeds that fail, and reports an error if they all do. |
+| **Partial failure** | A failed lookup returns a labeled error to the model, which can retry, switch source or report the gap. News skips feeds that fail and names them, and reports an error if they all do. |
 | **Provider limits** | All leagues share one live-score request. Responses are cached by how quickly they change. |
 | **Outages** | Expired football data is kept for up to 24 hours as a fallback, and marked as stale, apart from the background details of a match. Individual live matches return an error instead of an old score. |
 | **Page speed** | League, club and player pages are served from cache and refreshed in the browser. |

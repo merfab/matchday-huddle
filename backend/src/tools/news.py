@@ -230,14 +230,19 @@ class NewsUnavailableError(RuntimeError):
     """Every news feed asked for failed, which is not the same as having no news."""
 
 
-async def _fetch_feed_set(feeds: list[tuple[str, str]]) -> list[dict[str, Any]]:
+async def _fetch_feed_set(
+    feeds: list[tuple[str, str]],
+) -> tuple[list[dict[str, Any]], list[str]]:
+    """The feeds' articles, and the sources with a feed that couldn't be read."""
     results = await asyncio.gather(*(_fetch_rss(url) for _, url in feeds), return_exceptions=True)
 
     articles: list[dict[str, Any]] = []
     seen_links: set[str] = set()
+    failed_sources: set[str] = set()
     for (name, _), result in zip(feeds, results):
         if isinstance(result, BaseException):
             logger.warning("Failed to fetch %s: %s", name, result)
+            failed_sources.add(name)
             continue
         for item in result:
             link = item.get("link", "")
@@ -247,7 +252,7 @@ async def _fetch_feed_set(feeds: list[tuple[str, str]]) -> list[dict[str, Any]]:
             articles.append({**item, "source": name})
     if all(isinstance(result, BaseException) for result in results):
         raise NewsUnavailableError("No news feed could be read.")
-    return articles
+    return articles, sorted(failed_sources)
 
 
 # Title-only whole words: substrings ("fee" in "feels") and descriptions let non-transfers in.
@@ -329,11 +334,17 @@ def _filter_articles(
 _MAX_AGE = timedelta(days=30)
 
 
-def _finalize(articles: list[dict[str, Any]], limit: int) -> dict[str, Any]:
+def _finalize(
+    articles: list[dict[str, Any]], failed_sources: list[str], limit: int
+) -> dict[str, Any]:
     cutoff = (datetime.now(UTC) - _MAX_AGE).isoformat()
     articles = [a for a in articles if not a.get("published") or a["published"] >= cutoff]
     articles.sort(key=lambda a: a.get("published", ""), reverse=True)
-    return {"articles": articles[:limit], "count": min(len(articles), limit)}
+    return {
+        "articles": articles[:limit],
+        "count": min(len(articles), limit),
+        "failed_sources": failed_sources,
+    }
 
 
 async def get_news(
@@ -350,9 +361,10 @@ async def get_news(
     if competition:
         sections = LEAGUE_FEEDS.get(_league_key(competition), [])
         feeds += [f for f in sections if not source or f[0] == source]
-    articles = await _fetch_feed_set(feeds)
+    articles, failed_sources = await _fetch_feed_set(feeds)
     return _finalize(
         _filter_articles(articles, competition=competition, search_term=search_term),
+        failed_sources,
         limit,
     )
 
@@ -360,9 +372,9 @@ async def get_news(
 async def get_transfer_news(team: str | None = None, limit: int = 10) -> dict[str, Any]:
     """Get transfer news and rumors."""
     limit = max(1, min(int(limit), 50))
-    articles = await _fetch_feed_set(list(RSS_FEEDS.items()))
+    articles, failed_sources = await _fetch_feed_set(list(RSS_FEEDS.items()))
     articles = [a for a in articles if _TRANSFER_TITLE.search(a["title"])]
-    return _finalize(_filter_articles(articles, team=team), limit)
+    return _finalize(_filter_articles(articles, team=team), failed_sources, limit)
 
 
 async def get_match_reports(
@@ -370,7 +382,7 @@ async def get_match_reports(
 ) -> dict[str, Any]:
     """Get match reports and post-match analysis."""
     limit = max(1, min(int(limit), 50))
-    articles = await _fetch_feed_set(list(RSS_FEEDS.items()))
+    articles, failed_sources = await _fetch_feed_set(list(RSS_FEEDS.items()))
     return _finalize(
         _filter_articles(
             articles,
@@ -379,5 +391,6 @@ async def get_match_reports(
             keywords=_REPORT_KEYWORDS,
             score_in_title=True,
         ),
+        failed_sources,
         limit,
     )
