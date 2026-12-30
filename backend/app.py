@@ -1,6 +1,6 @@
-"""FastAPI Server for Soccer Agent.
+"""Matchday Huddle API.
 
-RESTful API with streaming support for the soccer analysis agent.
+REST endpoints, event streams and the streaming chat with Statto.
 """
 
 import asyncio
@@ -297,7 +297,7 @@ async def lifespan(app: FastAPI):
     """Manage application lifecycle."""
     global agent_graph, bracket_service
 
-    logger.info("Starting soccer agent initialization")
+    logger.info("Starting Matchday Huddle API")
 
     try:
         _init_cache_table()
@@ -333,8 +333,8 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(
-    title="Soccer Agent API",
-    description="AI-powered soccer analysis for Champions League, Domestic Leagues, and World Cup",
+    title="Matchday Huddle API",
+    description="Live football data, news and the Statto chat agent",
     docs_url="/docs",
     openapi_url="/openapi.json",
     lifespan=lifespan,
@@ -462,7 +462,7 @@ async def health_check():
     healthy = bracket_ready if _bracket_only_mode else graph_ready
     return {
         "status": "healthy" if healthy else "unhealthy",
-        "service": "Soccer Agent API",
+        "service": "Matchday Huddle API",
         "graph_ready": graph_ready,
         "bracket_ready": bracket_ready,
         "bracket_only_mode": _bracket_only_mode,

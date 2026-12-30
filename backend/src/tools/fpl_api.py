@@ -38,7 +38,7 @@ async def _get_client() -> httpx.AsyncClient:
                 base_url=FPL_BASE,
                 timeout=httpx.Timeout(15.0, connect=5.0),
                 headers={
-                    "User-Agent": "Mozilla/5.0 (compatible; SoccerHub/1.0)",
+                    "User-Agent": "Mozilla/5.0 (compatible; MatchdayHuddle/1.0)",
                     "Accept": "application/json",
                     "Referer": "https://fantasy.premierleague.com/",
                 },

@@ -1,5 +1,5 @@
 {
-  "name": "soccerhub",
+  "name": "matchday-huddle",
   "version": "1.0.0",
   "private": true,
   "description": "Root package for repo-wide tooling (husky, lint-staged). App code lives in frontend/ and backend/.",

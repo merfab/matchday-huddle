@@ -1,4 +1,4 @@
-"""Soccer Agent.
+"""Statto, the chat agent.
 
 Single agent for Champions League, Domestic Leagues, and World Cup.
 The tool-calling loop is owned by the LangGraph workflow (see graph.py);
@@ -36,7 +36,7 @@ MAX_TOOL_ITERATIONS = 8
 
 
 class AgentState(TypedDict, total=False):
-    """LangGraph state schema for soccer agent execution."""
+    """LangGraph state schema for one agent run."""
 
     messages: Required[Annotated[Sequence[BaseMessage], add_messages]]
     user_preferences: dict[str, Any] | None

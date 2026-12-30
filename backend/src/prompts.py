@@ -1,4 +1,4 @@
-"""System Prompts for Soccer Agent."""
+"""System prompt for Statto."""
 
 from datetime import UTC, datetime
 from typing import Any
@@ -21,7 +21,7 @@ def get_soccer_system_prompt(
     user_preferences: dict[str, Any] | None = None,
     page_context: dict[str, Any] | None = None,
 ) -> str:
-    """Build the system prompt for the soccer agent.
+    """Build the system prompt for Statto.
 
     Args:
         user_preferences: Optional dict with favorite_teams, favorite_leagues, etc.

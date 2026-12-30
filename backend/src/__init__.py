@@ -1,1 +1,1 @@
-"""Soccer Agent - AI-powered soccer analysis."""
+"""Matchday Huddle backend."""

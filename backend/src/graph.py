@@ -55,7 +55,7 @@ def tool_error_message(e: Exception) -> str:
 
 
 def build_graph() -> Any:
-    """Build and compile the soccer agent LangGraph workflow."""
+    """Build and compile the Statto LangGraph workflow."""
     graph = StateGraph(AgentState)
     graph.add_node("agent", agent_node)
     graph.add_node("tools", ToolNode(TOOLS, handle_tool_errors=tool_error_message))

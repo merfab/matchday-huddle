@@ -2,7 +2,7 @@ SHELL := /bin/bash
 BACKEND_DEV_ENV ?= BRACKET_AUTO_SYNC_RESULTS=false
 BACKEND_DEV_CMD = cd backend && $(BACKEND_DEV_ENV) uv run python app.py
 
-.PHONY: dev dev-clean dev-reset dev-backend dev-frontend clean-frontend-cache reset-frontend free-dev-ports smoke-local lint format typecheck test
+.PHONY: dev dev-reset dev-backend dev-frontend clean-frontend-cache reset-frontend free-dev-ports smoke-local lint format typecheck test
 
 free-dev-ports:
 	@for port in 3000 8000; do \
@@ -32,15 +32,8 @@ dev:
 	trap "kill $$BACKEND_PID $$FRONTEND_PID 2>/dev/null" EXIT INT TERM; \
 	wait
 
-dev-clean:
-	@set -m; \
-	($(BACKEND_DEV_CMD)) & BACKEND_PID=$$!; \
-	(cd frontend && npm run dev:clean) & FRONTEND_PID=$$!; \
-	trap "kill $$BACKEND_PID $$FRONTEND_PID 2>/dev/null" EXIT INT TERM; \
-	wait
-
 dev-reset: free-dev-ports
-	@$(MAKE) dev-clean
+	@$(MAKE) dev
 
 smoke-local:
 	@set -e; \
