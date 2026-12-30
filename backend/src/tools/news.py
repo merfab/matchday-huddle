@@ -192,7 +192,7 @@ async def _get_client() -> httpx.AsyncClient:
             _client = httpx.AsyncClient(
                 timeout=httpx.Timeout(15.0, connect=5.0),
                 limits=httpx.Limits(max_connections=40, max_keepalive_connections=10),
-                headers={"User-Agent": "SoccerAgent/1.0"},
+                headers={"User-Agent": "MatchdayHuddle/1.0"},
             )
     return _client
 
